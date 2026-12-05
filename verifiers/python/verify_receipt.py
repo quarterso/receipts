@@ -18,7 +18,6 @@ expect.
 import argparse
 import datetime
 import hashlib
-import itertools
 import json
 import os
 import re
@@ -230,7 +229,7 @@ def _check_statement(statement):
         raise Invalid("inputs is malformed")
     for one in inputs:
         _text(one, HEX32, "an input")
-    if any(a >= b for a, b in itertools.pairwise(inputs)):
+    if any(a >= b for a, b in zip(inputs, inputs[1:])):
         raise Invalid("inputs are version hashes in ascending order, each once")
 
 
