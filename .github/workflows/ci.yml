@@ -15,10 +15,12 @@ concurrency:
 
 jobs:
   check:
-    name: build and test
-    # While this repository is private, CI runs Linux only to keep Actions spend at zero; the laptop gate covers
-    # macOS. The macos-15 runner is added back to a matrix here when the repository goes public.
-    runs-on: ubuntu-24.04
+    name: build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
