@@ -4,7 +4,13 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
-Nothing yet. This repository was split out of the `quarter` monorepo with its history; the split did not change behaviour.
+## 0.3.2 (2026-12-04)
+
+The first release from this repository.
+
+- **Its own repository.** Quarter Receipts was split out of the `quarter` monorepo with its history: the `receipt` crate and the `quarter-receipt` command, the Python verifier and the receipt vectors.
+- **One schema, from Quarter Ingest.** The `receipt` crate now depends on the `schema` crate in quarterso/ingest, pinned to tag v0.3.2, instead of keeping its own copy, so the record shape a receipt cites cannot drift from what Ingest writes.
+- **The Python verifier keeps working on Python 3.9**, as its README promises; CI now tests it on 3.9 and 3.13.
 
 ## Before the split
 
