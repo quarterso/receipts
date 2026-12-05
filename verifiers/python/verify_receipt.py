@@ -18,6 +18,7 @@ expect.
 import argparse
 import datetime
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -153,7 +154,7 @@ def load(data):
             parse_constant=_refuse,
         )
     except (ValueError, RecursionError) as e:
-        raise Invalid("not strict JSON: {}".format(e))
+        raise Invalid(f"not strict JSON: {e}")
 
 
 def _exact(value, depth=0):
@@ -195,22 +196,22 @@ STAMP = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-
 
 def _text(value, pattern, what):
     if not isinstance(value, str) or not pattern.fullmatch(value):
-        raise Invalid("{} is malformed".format(what))
+        raise Invalid(f"{what} is malformed")
     return value
 
 
 def _count(value, what):
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_U64:
-        raise Invalid("{} is malformed".format(what))
+        raise Invalid(f"{what} is malformed")
     return value
 
 
 def _object(value, required, optional, what):
     if not isinstance(value, dict):
-        raise Invalid("{} is not an object".format(what))
+        raise Invalid(f"{what} is not an object")
     names = set(value)
     if not required <= names or not names <= required | optional:
-        raise Invalid("{} has missing or unknown fields".format(what))
+        raise Invalid(f"{what} has missing or unknown fields")
     return value
 
 
@@ -229,7 +230,7 @@ def _check_statement(statement):
         raise Invalid("inputs is malformed")
     for one in inputs:
         _text(one, HEX32, "an input")
-    if any(a >= b for a, b in zip(inputs, inputs[1:])):
+    if any(a >= b for a, b in itertools.pairwise(inputs)):
         raise Invalid("inputs are version hashes in ascending order, each once")
 
 
@@ -299,7 +300,7 @@ def _read(path, cap):
     with open(path, "rb") as f:
         data = f.read(cap + 1)
     if len(data) > cap:
-        raise Invalid("{} is over its size limit".format(path))
+        raise Invalid(f"{path} is over its size limit")
     return data
 
 
@@ -309,7 +310,7 @@ def _check_log(directory, receipt, entry, proved):
         leaves = _read(os.path.join(directory, day + ".leaves"), (MAX_ENTRIES + 1) * ENTRY)
         head = load(_read(os.path.join(directory, day + ".head"), 4096))
     except OSError:
-        raise Invalid("the log holds no signed receipts for {}".format(day))
+        raise Invalid(f"the log holds no signed receipts for {day}")
     _object(head, {"size", "root", "signature"}, set(), "the log head")
     size = _count(head["size"], "the head size")
     _text(head["root"], HEX32, "the head root")
@@ -317,23 +318,24 @@ def _check_log(directory, receipt, entry, proved):
     signed = size * ENTRY
     # One entry past the head is an append that was cut off before its head was signed.
     if signed > len(leaves) or len(leaves) - signed > ENTRY:
-        raise Invalid("the log for {} does not match the size its head signs".format(day))
+        raise Invalid(f"the log for {day} does not match the size its head signs")
     entries = []
     for i in range(size):
         line = leaves[i * ENTRY : (i + 1) * ENTRY]
         if not re.fullmatch(rb"[0-9a-f]{64}\n", line):
-            raise Invalid("entry {} of the log for {} is not a receipt hash".format(i, day))
+            raise Invalid(f"entry {i} of the log for {day} is not a receipt hash")
         entries.append(bytes.fromhex(line[:64].decode("ascii")))
     tree = {"day": day, "root": head["root"], "size": size}
     if merkle_root(entries).hex() != head["root"] or not _signed(receipt["key"], HEAD, tree, head["signature"]):
-        raise Invalid("the log for {} does not match its signed head".format(day))
+        raise Invalid(f"the log for {day} does not match its signed head")
     if entry not in entries:
-        raise Invalid("the receipt is not in the log for {}".format(day))
+        raise Invalid(f"the receipt is not in the log for {day}")
     index = entries.index(entry)
     proof = receipt.get("log")
-    if proof is not None:
-        if proof["index"] != index or proof["size"] > size or merkle_root(entries[: proof["size"]]) != proved:
-            raise Invalid("the log for {} is not the log the receipt's proof was signed over".format(day))
+    if proof is not None and (
+        proof["index"] != index or proof["size"] > size or merkle_root(entries[: proof["size"]]) != proved
+    ):
+        raise Invalid(f"the log for {day} is not the log the receipt's proof was signed over")
     return {"day": day, "index": index, "size": size, "root": head["root"]}
 
 

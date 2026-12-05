@@ -91,8 +91,6 @@ sha256sum -c SHA256SUMS
 - No `--json` flag distinct from the default output: `verify` already prints JSON, but `keygen` and `issue` do not
   have a machine-readable mode yet.
 - No GitHub Action to verify a receipt chain in CI yet.
-- The Python verifier is carried over from the monorepo unchanged; it is format-checked (`ruff format`) but not yet
-  linted with `ruff check`, which flags style-only findings on this reference implementation.
 - No independent security review has been done.
 
 This is one of the Quarter open financial tools. The family page: https://github.com/quarterso/quarter
