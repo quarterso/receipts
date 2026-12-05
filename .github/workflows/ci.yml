@@ -36,7 +36,7 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
       # Lists what would be uploaded. It uploads nothing, and publish = false refuses an upload.
-      - run: cargo package --locked --no-verify --exclude-lockfile -p schema -p receipt
+      - run: cargo package --locked --no-verify --exclude-lockfile -p receipt
 
   deny:
     name: dependency rules
