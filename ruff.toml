@@ -1,2 +1,3 @@
-# Ruff settings for the Python verifier: Quarter's line length.
+# Ruff settings for the Python verifier: Quarter's line length, and Python 3.9, the oldest version it supports.
 line-length = 120
+target-version = "py39"
