@@ -13,9 +13,6 @@ confidence-threshold = 0.93
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
-# The receipt crate is never published (publish = false); allow its git dependency on
-# ingest, which pins a tag rather than a version.
-allow-wildcard-paths = true
 # An older major that a dependency still builds on; it goes when that dependency moves up.
 skip = [
     { crate = "syn@2", reason = "curve25519-dalek-derive and strum_macros build on syn 2" },
