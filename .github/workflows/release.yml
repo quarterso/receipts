@@ -1,0 +1,91 @@
+name: release
+
+# On a version tag only. Builds the quarter-receipt binary per platform, in an archive smoke-tested as a user would
+# run it. Attaches SHA-256 checksums and build attestations, and opens a DRAFT release: a person reads it and
+# publishes it by hand. Uses GITHUB_TOKEN only.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  binaries:
+    name: binaries (${{ matrix.target }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15, target: x86_64-apple-darwin }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p receipt
+      - name: package
+        id: package
+        run: |
+          set -eu
+          name="quarter-receipt-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir "$name"
+          cp target/${{ matrix.target }}/release/quarter-receipt "$name/"
+          cp LICENSE NOTICE README.md "$name/"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          tar -czf "$name.tar.gz" "$name"
+      # The archive, unpacked fresh as a user would. The x86_64 macOS build runs on an arm64 runner, so it is built
+      # and packaged but not run here.
+      - name: smoke test from the archive
+        if: matrix.target != 'x86_64-apple-darwin'
+        env:
+          dir: ${{ steps.package.outputs.name }}
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$dir.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          bin="$RUNNER_TEMP/unpacked/$dir/quarter-receipt"
+          "$bin" --help > /dev/null
+          v=crates/receipt/vectors
+          "$bin" verify "$v/receipts/1.json" \
+            --key f04c348fd915e55b39a71fa1aad781b13a2df1e6fbf8a1a348239774b0c574b7 \
+            --result "$v/result.json" --log "$v/log" | grep -q '"valid": *true'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-${{ matrix.target }}
+          path: quarter-receipt-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    needs: [binaries]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write      # to create the draft release
+      id-token: write      # for the build attestations
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Quarter Receipts $GITHUB_REF_NAME" \
+            --notes "Draft. Checksums in SHA256SUMS; provenance with: gh attestation verify FILE --repo $GITHUB_REPOSITORY"

@@ -1,13 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/quarter-files", "crates/readers", "crates/receipt", "crates/schema"]
+members = ["crates/receipt", "crates/schema"]
 
 [workspace.package]
 edition = "2024"
 version = "0.3.1"
 rust-version = "1.100.0"
 license = "Apache-2.0"
-repository = "https://github.com/quarterso/quarter"
+repository = "https://github.com/quarterso/receipts"
 # Nothing here can be uploaded by accident. The owner turns this off to publish.
 publish = false
 

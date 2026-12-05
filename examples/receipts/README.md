@@ -1,8 +1,9 @@
 # Quarter Receipts: check a receipt without Quarter
 
-A receipt says which key signed which result, and the hashes of the records the result rests on. `run.sh` checks
-the committed test vector twice, offline, with the Rust command line and with the standard-library Python verifier.
-It then shows that the same receipt checked against a different file is refused.
+A receipt says which key signed which result, and the hashes of the records the result rests on. `run.sh` checks the
+committed test vector twice, offline, with the Rust command line and with the standard-library Python verifier. It
+then shows that a one-digit change to the receipt's signature, and the same receipt checked against a different
+result, are both refused.
 
 ```sh
 cargo build --locked

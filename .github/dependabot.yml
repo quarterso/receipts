@@ -1,0 +1,16 @@
+# Pinned updates only. Dependabot bumps a pinned SHA and its version comment, nothing looser. No auto-merge, ever: a
+# Dependabot PR that touches .github/ gets the same review as any workflow change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: "/python"
+    schedule:
+      interval: weekly
