@@ -241,10 +241,8 @@ fn each_crate_carries_the_license_and_notice_of_the_repository() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for name in ["LICENSE", "NOTICE"] {
         let ours = fs::read(root.join(name)).unwrap();
-        for krate in ["receipt", "schema"] {
-            let theirs = fs::read(root.join("crates").join(krate).join(name)).unwrap();
-            assert_eq!(theirs, ours, "{krate}/{name}");
-        }
+        let theirs = fs::read(root.join("crates/receipt").join(name)).unwrap();
+        assert_eq!(theirs, ours, "receipt/{name}");
     }
 }
 
