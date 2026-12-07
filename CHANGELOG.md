@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **serde_json 1.0.157, for RUSTSEC-2026-0649.** Deserializing a `RawValue` from a `Map` skipped JSON validation. Quarter Receipts never builds a `RawValue`, so no output changes; the dependency check fails on the advisory, so the lock moves.
+
 ## 0.3.2 (2026-12-04)
 
 The first release from this repository.
